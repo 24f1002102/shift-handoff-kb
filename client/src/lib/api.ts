@@ -169,3 +169,11 @@ export const PRIORITY_COLOR: Record<Priority, string> = {
   normal: '#8A9499',
   low: '#C9CED1',
 };
+
+/** Show who edited without exposing a full email address on screen. */
+export function shortUser(user: string | null | undefined) {
+  if (!user) return '';
+  if (user === 'seed') return 'seed data';
+  const local = user.split('@')[0];
+  return local.length > 4 ? `${local.slice(0, 4)}…` : local;
+}

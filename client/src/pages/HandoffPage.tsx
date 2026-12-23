@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Button, Textarea } from '@databricks/appkit-ui/react';
 import { ClipboardCheck, Loader2 } from 'lucide-react';
-import { api, dueLabel, PRIORITY_COLOR, timeAgo, type HandoffReview, type HandoffSummary, type RagSource } from '../lib/api';
+import { api, dueLabel, PRIORITY_COLOR, shortUser, timeAgo, type HandoffReview, type HandoffSummary, type RagSource } from '../lib/api';
 import { Assistant } from '../components/Assistant';
 
 export function HandoffPage() {
@@ -184,7 +184,7 @@ export function HandoffPage() {
                       {r.decision}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      {new Date(r.created_at).toLocaleString()} · {r.reviewer} · {r.open_items_ack.length} open items acknowledged · {r.cited.length} sources
+                      {new Date(r.created_at).toLocaleString()} · {shortUser(r.reviewer)} · {r.open_items_ack.length} open items acknowledged · {r.cited.length} sources
                     </span>
                   </div>
                   {r.question ? <p className="mt-1 text-xs"><span className="font-medium">Q:</span> {r.question}</p> : null}

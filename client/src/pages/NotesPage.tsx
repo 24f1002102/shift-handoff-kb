@@ -24,6 +24,7 @@ import {
   dueLabel,
   formatMinutes,
   PRIORITY_COLOR,
+  shortUser,
   timeAgo,
   type Note,
   type NoteInput,
@@ -506,7 +507,7 @@ export function NotesPage() {
             ) : (
               <p className="text-muted-foreground">New note. Saving embeds it for the assistant right away.</p>
             )}
-            {note ? <p className="mt-1 text-muted-foreground">Updated {timeAgo(note.updated_at)} by {note.updated_by}</p> : null}
+            {note ? <p className="mt-1 text-muted-foreground">Updated {timeAgo(note.updated_at)} by {shortUser(note.updated_by)}</p> : null}
           </div>
           <div>
             <p className="mb-1 flex items-center gap-1 font-semibold text-[#0B2026]">
