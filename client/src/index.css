@@ -86,6 +86,6 @@
 .kb-markdown table { border-collapse: collapse; margin: 0.5rem 0; font-size: 0.85em; }
 .kb-markdown th, .kb-markdown td { border: 1px solid #EEEDE9; padding: 0.3rem 0.6rem; text-align: left; }
 .kb-markdown th { background: #F9F7F4; }
-.kb-markdown a[href*="#note="] { color: #0B2026; text-decoration: underline; text-decoration-color: #FF3621; text-underline-offset: 3px; font-weight: 500; }
-.kb-markdown a[href*="#cite="] { display: inline-block; margin: 0 1px; padding: 0 5px; border-radius: 4px; background: #0B2026; color: #fff; font: 600 10px/16px ui-monospace, monospace; text-decoration: none; vertical-align: 1px; }
-.kb-markdown a[href*="#cite="]:hover { background: #FF3621; }
+.kb-markdown .kb-wiki { color: #0B2026; text-decoration: underline; text-decoration-color: #FF3621; text-underline-offset: 3px; font-weight: 500; cursor: pointer; }
+.kb-markdown .kb-cite { display: inline-block; margin: 0 1px; padding: 0 5px; border-radius: 4px; background: #0B2026; color: #fff; font: 600 10px/16px ui-monospace, monospace; text-decoration: none; vertical-align: 1px; cursor: pointer; }
+.kb-markdown .kb-cite:hover { background: #FF3621; }

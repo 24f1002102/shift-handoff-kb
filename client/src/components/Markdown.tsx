@@ -2,7 +2,7 @@
 // databricks/app-templates rag-chat ChatPage.tsx (DB license, see LICENSE-DATABRICKS);
 // [[wiki link]] and [S1] citation handling added in Dec 2026.
 import { Streamdown, defaultRehypePlugins, defaultUrlTransform, type StreamdownProps, type UrlTransform } from 'streamdown';
-import { useCallback, type MouseEvent } from 'react';
+import { useMemo, type AnchorHTMLAttributes, type ReactNode } from 'react';
 
 type RehypePluggable = NonNullable<StreamdownProps['rehypePlugins']>[number];
 const [harden] = defaultRehypePlugins.harden as Extract<RehypePluggable, unknown[]>;
@@ -38,29 +38,46 @@ interface Props {
   onWikiLink?: (title: string) => void;
   onCitation?: (ref: string) => void;
   citations?: boolean;
-  resolvedTitles?: Set<string>;
 }
 
 export function Markdown({ children, className, onWikiLink, onCitation, citations = false }: Props) {
-  const onClick = useCallback(
-    (e: MouseEvent<HTMLDivElement>) => {
-      const a = (e.target as HTMLElement).closest('a');
-      if (!a) return;
-      const href = a.getAttribute('href') ?? '';
-      const hash = href.includes('#') ? href.slice(href.indexOf('#') + 1) : '';
-      if (hash.startsWith('note=')) {
-        e.preventDefault();
-        onWikiLink?.(decodeURIComponent(hash.slice(5)));
-      } else if (hash.startsWith('cite=')) {
-        e.preventDefault();
-        onCitation?.(hash.slice(5));
-      }
-    },
+  // Streamdown renders links as its own buttons, so links are handled here:
+  // [[wiki]] links open the note, [S1] citations jump to their source, and any
+  // other same-origin link is a plain anchor (the harden plugin already removed
+  // off-site links).
+  const components = useMemo<StreamdownProps['components']>(
+    () => ({
+      a: ({ href, children: label }: AnchorHTMLAttributes<HTMLAnchorElement> & { children?: ReactNode }) => {
+        const url = href ?? '';
+        const hash = url.includes('#') ? url.slice(url.indexOf('#') + 1) : '';
+        if (hash.startsWith('note=')) {
+          const title = decodeURIComponent(hash.slice(5));
+          return (
+            <button type="button" className="kb-wiki" onClick={() => onWikiLink?.(title)} title={`Open “${title}”`}>
+              {label}
+            </button>
+          );
+        }
+        if (hash.startsWith('cite=')) {
+          const ref = hash.slice(5);
+          return (
+            <button type="button" className="kb-cite" onClick={() => onCitation?.(ref)} title={`Show source ${ref}`}>
+              {ref}
+            </button>
+          );
+        }
+        return (
+          <a href={url} className="text-[#0B2026] underline" rel="noopener noreferrer">
+            {label}
+          </a>
+        );
+      },
+    }),
     [onWikiLink, onCitation]
   );
   return (
-    <div onClick={onClick} className={`kb-markdown ${className ?? ''}`}>
-      <Streamdown animated={false} rehypePlugins={markdownRehypePlugins} urlTransform={markdownUrlTransform}>
+    <div className={`kb-markdown ${className ?? ''}`}>
+      <Streamdown animated={false} rehypePlugins={markdownRehypePlugins} urlTransform={markdownUrlTransform} components={components}>
         {preprocess(children, citations)}
       </Streamdown>
     </div>

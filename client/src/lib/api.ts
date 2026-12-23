@@ -139,6 +139,7 @@ export const api = {
 
 export function formatMinutes(m: number) {
   const total = Math.round(m);
+  if (m <= 0) return '0 min';
   if (total < 1) return '< 1 min';
   const h = Math.floor(total / 60);
   const min = total % 60;
