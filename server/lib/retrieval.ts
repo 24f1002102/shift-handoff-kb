@@ -20,6 +20,7 @@ export interface Source {
 const SIM_FLOOR = Number(process.env.RAG_SIM_FLOOR ?? 0.55);
 const CANDIDATES = 12;
 const MAX_CONTEXT = 6;
+const REL_WINDOW = Number(process.env.RAG_REL_WINDOW ?? 0.12);
 
 export async function retrieve(appkit: AppKitWithLakebase, question: string) {
   const embedding = await embedOne(question);
@@ -59,11 +60,15 @@ export async function retrieve(appkit: AppKitWithLakebase, question: string) {
     };
   });
 
-  const usable = all.filter((s) => !s.superseded && s.similarity >= SIM_FLOOR).slice(0, MAX_CONTEXT);
+  // Keep chunks above the absolute floor and close to the best match, so weakly
+  // related notes don't crowd the context.
+  const best = all.find((s) => !s.superseded)?.similarity ?? 0;
+  const cutoff = Math.max(SIM_FLOOR, best - REL_WINDOW);
+  const usable = all.filter((s) => !s.superseded && s.similarity >= cutoff).slice(0, MAX_CONTEXT);
   // Superseded versions are shown to the user (greyed out) but never given to the model.
   const seen = new Set<string>();
   const superseded = all
-    .filter((s) => s.superseded && s.similarity >= SIM_FLOOR)
+    .filter((s) => s.superseded && s.similarity >= cutoff)
     .filter((s) => (seen.has(s.note_id) ? false : (seen.add(s.note_id), true)))
     .slice(0, 3);
 

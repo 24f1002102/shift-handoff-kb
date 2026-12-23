@@ -179,6 +179,20 @@ Use the radio first; the desk phone is not staffed after 22:00.`,
   },
 ];
 
+const TAG_COLORS: Record<string, string> = {
+  'line-1': '#3A5BA0',
+  'line-2': '#8E3B8E',
+  'line-3': '#FF3621',
+  sealing: '#B8860B',
+  sop: '#0B2026',
+  quality: '#1B7F5C',
+  'food-safety': '#1B7F5C',
+  supplier: '#4F6D7A',
+  labelling: '#3A5BA0',
+  changeover: '#B8860B',
+  contacts: '#4F6D7A',
+};
+
 export async function seedKbIfEmpty(appkit: AppKitWithLakebase) {
   const { rows } = await appkit.lakebase.query('SELECT COUNT(*)::int AS n FROM kb.notes');
   if (Number(rows[0].n) > 0) return;
@@ -197,8 +211,8 @@ export async function seedKbIfEmpty(appkit: AppKitWithLakebase) {
     ids.set(n.key, ins.rows[0].id as string);
     for (const tag of n.tags) {
       const t = await appkit.lakebase.query(
-        `INSERT INTO kb.tags (name) VALUES ($1) ON CONFLICT (lower(name)) DO UPDATE SET name = kb.tags.name RETURNING id`,
-        [tag]
+        `INSERT INTO kb.tags (name, color) VALUES ($1, $2) ON CONFLICT (lower(name)) DO UPDATE SET name = kb.tags.name RETURNING id`,
+        [tag, TAG_COLORS[tag] ?? '#4F6D7A']
       );
       await appkit.lakebase.query('INSERT INTO kb.note_tags VALUES ($1, $2) ON CONFLICT DO NOTHING', [ins.rows[0].id, t.rows[0].id]);
     }
@@ -224,4 +238,11 @@ export async function seedKbIfEmpty(appkit: AppKitWithLakebase) {
     }
   }
   console.log(`[kb] seeded ${ids.size} notes`);
+}
+
+/** Give seed tags their colours if they were created with the default colour. */
+export async function recolorSeedTags(appkit: AppKitWithLakebase) {
+  for (const [name, color] of Object.entries(TAG_COLORS)) {
+    await appkit.lakebase.query(`UPDATE kb.tags SET color = $2 WHERE lower(name) = $1 AND color = '#0B2026' AND $2 <> '#0B2026'`, [name, color]);
+  }
 }

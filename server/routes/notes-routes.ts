@@ -21,12 +21,12 @@ const NoteBody = z.object({
 const NotePatch = NoteBody.partial();
 const TagBody = z.object({ name: z.string().trim().min(1).max(40), color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional() });
 const ReviewBody = z.object({
-  question: z.string().max(5000).optional(),
-  answer: z.string().max(20000).optional(),
+  question: z.string().max(5000).nullable().optional(),
+  answer: z.string().max(20000).nullable().optional(),
   cited: z.array(z.record(z.string(), z.unknown())).max(50).default([]),
   open_items_ack: z.array(z.string().uuid()).max(200).default([]),
   decision: z.enum(['accept', 'hold']),
-  comment: z.string().max(5000).optional(),
+  comment: z.string().max(5000).nullable().optional(),
 });
 
 const uuid = z.string().uuid();

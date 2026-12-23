@@ -8,7 +8,7 @@ import { setupChatRoutes } from './routes/chat-routes';
 import { setupChatPersistenceRoutes } from './routes/chat-persistence-routes';
 import { setupChatTables } from './lib/chat-store';
 import { setupKbTables } from './lib/kb-store';
-import { seedKbIfEmpty } from './lib/kb-seed';
+import { seedKbIfEmpty, recolorSeedTags } from './lib/kb-seed';
 import { setupNotesRoutes } from './routes/notes-routes';
 import { setupSampleLakebaseRoutes } from './routes/lakebase/todo-routes';
 import { protectServer } from './security';
@@ -25,7 +25,9 @@ createApp({
     setupNotesRoutes(appkit);
     setupChatRoutes(appkit);
     setupChatPersistenceRoutes(appkit);
-    void seedKbIfEmpty(appkit).catch((e) => console.warn('[kb] seed failed:', (e as Error).message));
+    void seedKbIfEmpty(appkit)
+      .then(() => recolorSeedTags(appkit))
+      .catch((e) => console.warn('[kb] seed failed:', (e as Error).message));
   },
 })
   .then((appkit) => protectServer(appkit.server.getServer()))
