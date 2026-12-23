@@ -1,6 +1,6 @@
 {
-  "name": "myfirstdatabricksapp",
-  "short_name": "myfirstdatabricksapp",
+  "name": "rag-chat-appkit-reference",
+  "short_name": "rag-chat-appkit-reference",
   "icons": [
     {
       "src": "/favicon-192x192.png",
