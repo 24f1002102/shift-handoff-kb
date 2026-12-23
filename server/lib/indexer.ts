@@ -1,7 +1,7 @@
 // Real-time reseed (plan 03): re-chunk and re-embed one note when it is saved.
 // Original code, Apache-2.0.
 import { WorkspaceClient } from '@databricks/sdk-experimental';
-import { vec, type AppKitWithLakebase } from './kb-store';
+import type { AppKitWithLakebase } from './kb-store';
 
 const workspaceClient = new WorkspaceClient(
   process.env.DATABRICKS_CONFIG_PROFILE ? { profile: process.env.DATABRICKS_CONFIG_PROFILE } : {}
@@ -100,7 +100,7 @@ export async function indexNote(appkit: AppKitWithLakebase, noteId: string): Pro
     await appkit.lakebase.query('DELETE FROM kb.note_chunks WHERE note_id = $1', [noteId]);
     for (let i = 0; i < texts.length; i++) {
       await appkit.lakebase.query(
-        `INSERT INTO kb.note_chunks (note_id, chunk_index, content, embedding) VALUES ($1, $2, $3, $4::${vec()})`,
+        `INSERT INTO kb.note_chunks (note_id, chunk_index, content, embedding) VALUES ($1, $2, $3, $4::public.vector)`,
         [noteId, i, texts[i], JSON.stringify(embeddings[i])]
       );
     }

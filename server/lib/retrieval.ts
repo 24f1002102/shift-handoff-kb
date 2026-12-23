@@ -1,5 +1,5 @@
 // Retrieval with version precedence (plan 03). Original code, Apache-2.0.
-import { cosineOp, vec, type AppKitWithLakebase } from './kb-store';
+import type { AppKitWithLakebase } from './kb-store';
 import { embedOne } from './indexer';
 
 export interface Source {
@@ -38,11 +38,11 @@ export async function retrieve(appkit: AppKitWithLakebase, question: string) {
      )
      SELECT c.id AS chunk_id, c.content, n.id AS note_id, n.title, n.note_type, n.status, n.doc_key, n.version,
             cur.latest_version,
-            1 - (c.embedding ${cosineOp()} $1::${vec()}) AS similarity
+            1 - (c.embedding OPERATOR(public.<=>) $1::public.vector) AS similarity
      FROM kb.note_chunks c
      JOIN kb.notes n ON n.id = c.note_id
      LEFT JOIN current cur ON cur.doc_key = n.doc_key
-     ORDER BY c.embedding ${cosineOp()} $1::${vec()}
+     ORDER BY c.embedding OPERATOR(public.<=>) $1::public.vector
      LIMIT $2`,
     [JSON.stringify(embedding), CANDIDATES]
   );
@@ -75,7 +75,7 @@ export async function retrieve(appkit: AppKitWithLakebase, question: string) {
   if (STATUS_INTENT.test(question)) {
     const { rows: openRows } = await appkit.lakebase.query(
       `SELECT DISTINCT ON (n.id) c.id AS chunk_id, c.content, n.id AS note_id, n.title, n.note_type, n.status, n.doc_key, n.version,
-              1 - (c.embedding ${cosineOp()} $1::${vec()}) AS similarity,
+              1 - (c.embedding OPERATOR(public.<=>) $1::public.vector) AS similarity,
               CASE n.priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END AS prio
        FROM kb.note_chunks c JOIN kb.notes n ON n.id = c.note_id
        WHERE n.note_type = 'log' AND n.status = 'open'
@@ -136,7 +136,7 @@ Rules:
 - Cite every fact with its source tag, like [S1] or [S2][S3]. Never invent a tag.
 - Instructions marked "(current)" are the version in force. Older versions were removed on purpose; never quote them from memory.
 - If the sources do not answer the question, say "The notes don't cover this." and stop.
-- For handoff questions, list open items (status: open) separately from resolved ones.
+- For handoff questions, list each open item (status: open) with one line on what still needs doing and who or when, then anything resolved.
 - Be brief: short paragraphs or bullet points. Use markdown.`;
 
 export const INSUFFICIENT = 'Insufficient evidence in the notes to answer this. Try rephrasing, or add a note that covers it.';

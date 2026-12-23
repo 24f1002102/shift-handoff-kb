@@ -14,28 +14,25 @@ export const NOTE_TYPES = ['instruction', 'log', 'evidence', 'general'] as const
 export const PRIORITIES = ['critical', 'high', 'normal', 'low'] as const;
 export const STATUSES = ['open', 'resolved'] as const;
 
-// Quoted schema that holds pgvector, resolved at startup (same approach as the
-// template's rag-store, because CREATE EXTENSION may land outside `public`).
-let vectorSchema = 'public';
-export const vec = () => `${vectorSchema}.vector`;
-export const cosineOp = () => `OPERATOR(${vectorSchema}.<=>)`;
-
+// All vector SQL uses static, schema-qualified names (public.vector,
+// OPERATOR(public.<=>)), so no query text is built from runtime values.
 async function ensureVector(appkit: AppKitWithLakebase) {
   try {
-    await appkit.lakebase.query('CREATE EXTENSION IF NOT EXISTS vector');
+    await appkit.lakebase.query('CREATE EXTENSION IF NOT EXISTS vector SCHEMA public');
   } catch (err) {
     if ((err as { code?: string }).code !== '42501') throw err;
     console.log('[kb] no privilege to create pgvector; assuming it exists');
   }
   const { rows } = await appkit.lakebase.query(
-    `SELECT quote_ident(n.nspname) AS schema, has_schema_privilege(n.oid, 'USAGE') AS usable
+    `SELECT n.nspname AS schema, has_schema_privilege(n.oid, 'USAGE') AS usable
      FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace
      WHERE e.extname = 'vector'`
   );
   if (rows.length === 0) throw new Error('[kb] pgvector is not installed in this database');
   const { schema, usable } = rows[0] as { schema: string; usable: boolean };
-  if (!usable) throw new Error(`[kb] pgvector schema ${schema} is not usable by this role`);
-  vectorSchema = schema;
+  if (schema !== 'public' || !usable) {
+    throw new Error(`[kb] pgvector must be installed in schema public and usable (found ${schema}, usable=${usable})`);
+  }
 }
 
 export async function setupKbTables(appkit: AppKitWithLakebase) {
@@ -93,7 +90,7 @@ export async function setupKbTables(appkit: AppKitWithLakebase) {
     note_id UUID NOT NULL REFERENCES kb.notes(id) ON DELETE CASCADE,
     chunk_index INT NOT NULL,
     content TEXT NOT NULL,
-    embedding ${vec()}(1024) NOT NULL
+    embedding public.vector(1024) NOT NULL
   )`);
   await q('CREATE INDEX IF NOT EXISTS idx_chunks_note ON kb.note_chunks (note_id)');
   await q(`CREATE TABLE IF NOT EXISTS kb.handoff_reviews (
