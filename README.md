@@ -63,7 +63,7 @@ databricks apps deploy # deploys to your workspace
 
 On the first start the app creates its tables, enables pgvector, and seeds 10 synthetic notes. Settings (`app.yaml`): `DATABRICKS_ENDPOINT`, `DATABRICKS_EMBEDDING_ENDPOINT`, optional `RAG_SIM_FLOOR` (default 0.55) and `RAG_REL_WINDOW` (default 0.12).
 
-Note for reviewers: Databricks Apps require a workspace sign-in (no anonymous access), and Free Edition stops apps after 24 hours. The demo video shows the full flow.
+Note for reviewers: Databricks Apps require a workspace sign-in (no anonymous access), and Free Edition stops apps after 24 hours. The demo video shows the full flow: https://youtu.be/nd2dMK3_a18
 
 ## Built with AI agents
 
