@@ -18,7 +18,19 @@ const NoteBody = z.object({
   due_at: z.string().datetime({ offset: true }).nullable().optional(),
   tags: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
 });
-const NotePatch = NoteBody.partial();
+// No defaults on PATCH: a field that is not sent must stay unchanged.
+const NotePatch = z.object({
+  title: z.string().trim().min(1).max(200).optional(),
+  body_md: z.string().max(50000).optional(),
+  note_type: z.enum(NOTE_TYPES).optional(),
+  status: z.enum(STATUSES).nullable().optional(),
+  doc_key: z.string().trim().max(80).nullable().optional(),
+  version: z.number().int().min(1).max(999).optional(),
+  effective_from: z.string().datetime({ offset: true }).nullable().optional(),
+  priority: z.enum(PRIORITIES).optional(),
+  due_at: z.string().datetime({ offset: true }).nullable().optional(),
+  tags: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
+});
 const TagBody = z.object({ name: z.string().trim().min(1).max(40), color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional() });
 const ReviewBody = z.object({
   question: z.string().max(5000).nullable().optional(),

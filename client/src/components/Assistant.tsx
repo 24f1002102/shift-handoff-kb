@@ -82,7 +82,13 @@ function Sources({
           {s.doc_key ? (
             <span className={`rounded border px-1 text-[10px] ${s.superseded ? 'line-through' : ''}`}>v{s.version}</span>
           ) : null}
-          <span className="text-[10px] text-muted-foreground">{Math.round(s.similarity * 100)}%</span>
+          {s.reason === 'open-item' ? (
+            <span className="rounded bg-[#FF3621]/10 px-1 text-[10px] font-semibold text-[#B02A17]" title="Added because it is an open shift log">
+              open item
+            </span>
+          ) : (
+            <span className="text-[10px] text-muted-foreground">{Math.round(s.similarity * 100)}%</span>
+          )}
         </div>
         <div className="mt-1 flex items-center gap-1 text-[10px] uppercase tracking-wide text-muted-foreground">
           <span>{s.note_type}</span>

@@ -15,12 +15,17 @@ export interface Source {
   similarity: number;
   content: string;
   superseded: boolean;
+  reason: 'similar' | 'open-item';
 }
 
 const SIM_FLOOR = Number(process.env.RAG_SIM_FLOOR ?? 0.55);
 const CANDIDATES = 12;
 const MAX_CONTEXT = 6;
 const REL_WINDOW = Number(process.env.RAG_REL_WINDOW ?? 0.12);
+// Handoff questions ("what is still open?") are about status, which similarity
+// alone does not capture, so open shift logs are added to the context directly.
+const STATUS_INTENT = /\b(open|outstanding|pending|unresolved|still|handoff|hand over|handover|next shift|carry over|follow[- ]?up|to do)\b/i;
+const MAX_OPEN_ITEMS = 6;
 
 export async function retrieve(appkit: AppKitWithLakebase, question: string) {
   const embedding = await embedOne(question);
@@ -42,7 +47,7 @@ export async function retrieve(appkit: AppKitWithLakebase, question: string) {
     [JSON.stringify(embedding), CANDIDATES]
   );
 
-  const all = rows.map((r) => {
+  const all: Omit<Source, 'ref'>[] = rows.map((r) => {
     const latest = r.latest_version == null ? null : Number(r.latest_version);
     const version = Number(r.version);
     return {
@@ -57,6 +62,7 @@ export async function retrieve(appkit: AppKitWithLakebase, question: string) {
       similarity: Number(r.similarity),
       content: r.content as string,
       superseded: r.doc_key != null && latest != null && version < latest,
+      reason: 'similar',
     };
   });
 
@@ -64,7 +70,40 @@ export async function retrieve(appkit: AppKitWithLakebase, question: string) {
   // related notes don't crowd the context.
   const best = all.find((s) => !s.superseded)?.similarity ?? 0;
   const cutoff = Math.max(SIM_FLOOR, best - REL_WINDOW);
-  const usable = all.filter((s) => !s.superseded && s.similarity >= cutoff).slice(0, MAX_CONTEXT);
+  let usable = all.filter((s) => !s.superseded && s.similarity >= cutoff).slice(0, MAX_CONTEXT);
+
+  if (STATUS_INTENT.test(question)) {
+    const { rows: openRows } = await appkit.lakebase.query(
+      `SELECT DISTINCT ON (n.id) c.id AS chunk_id, c.content, n.id AS note_id, n.title, n.note_type, n.status, n.doc_key, n.version,
+              1 - (c.embedding ${cosineOp()} $1::${vec()}) AS similarity,
+              CASE n.priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END AS prio
+       FROM kb.note_chunks c JOIN kb.notes n ON n.id = c.note_id
+       WHERE n.note_type = 'log' AND n.status = 'open'
+       ORDER BY n.id, c.chunk_index`,
+      [JSON.stringify(embedding)]
+    );
+    const have = new Set(usable.map((s) => s.note_id));
+    const open = openRows
+      .sort((a, b) => Number(a.prio) - Number(b.prio))
+      .filter((r) => !have.has(r.note_id as string))
+      .slice(0, MAX_OPEN_ITEMS)
+      .map((r) => ({
+        chunk_id: r.chunk_id as string,
+        note_id: r.note_id as string,
+        title: r.title as string,
+        note_type: r.note_type as string,
+        status: (r.status as string) ?? null,
+        doc_key: null,
+        version: Number(r.version),
+        latest_version: null,
+        similarity: Number(r.similarity),
+        content: r.content as string,
+        superseded: false,
+        reason: 'open-item',
+      }) satisfies Omit<Source, 'ref'>);
+    // Open items first, then the best similar chunks.
+    usable = [...open, ...usable].slice(0, MAX_CONTEXT + MAX_OPEN_ITEMS);
+  }
   // Superseded versions are shown to the user (greyed out) but never given to the model.
   const seen = new Set<string>();
   const superseded = all
@@ -83,7 +122,7 @@ export function buildContext(sources: Source[]) {
   return sources
     .filter((s) => s.ref)
     .map((s) => {
-      const meta = [s.note_type, s.doc_key ? `${s.doc_key} v${s.version} (current)` : null, s.status]
+      const meta = [s.note_type, s.doc_key ? `${s.doc_key} v${s.version} (current)` : null, s.status ? `status: ${s.status}` : null]
         .filter(Boolean)
         .join(', ');
       return `[${s.ref}] "${s.title}" (${meta})\n${s.content}`;

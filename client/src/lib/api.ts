@@ -75,6 +75,7 @@ export interface RagSource {
   similarity: number;
   content: string;
   superseded: boolean;
+  reason?: 'similar' | 'open-item';
 }
 
 export interface HandoffSummary {
